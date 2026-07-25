@@ -1,8 +1,9 @@
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.shortcuts import redirect
 from django.views.generic import CreateView, DetailView, ListView
 
-from blog import selectors
+from blog import selectors, services
 from blog.forms import PostForm, RegistrationForm
 from blog.models import Post
 
@@ -33,11 +34,16 @@ class PostCreateView(LoginRequiredMixin, CreateView):
     template_name = "blog/post_create.html"
 
     def form_valid(self, form):
-        form.instance.author = self.request.user
-        return super().form_valid(form)
+        post = services.create_post(
+            title=form.cleaned_data["title"],
+            body=form.cleaned_data["body"],
+            author=self.request.user,
+        )
+        self.object = post
+        return redirect(post.get_absolute_url())
 
 
-class AuthorPostListView(ListView):
+class AuthorPostListView(LoginRequiredMixin, ListView):
     model = Post
     template_name = "blog/author_posts.html"
     context_object_name = "posts"
@@ -55,5 +61,5 @@ class RegistrationView(CreateView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        login(self.request, self.user)
+        login(self.request, self.object)
         return response

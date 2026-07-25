@@ -8,7 +8,7 @@ def get_posts():
 
 
 def get_post(*, pk: int):
-    return get_object_or_404(Post, pk=pk)
+    return get_object_or_404(Post.objects.select_related("author"), pk=pk)
 
 
 def get_posts_by_author(*, author):
