@@ -1,0 +1,41 @@
+{% extends "blog/base.html" %}
+
+{% block title %}My Posts - BlogSpace{% endblock %}
+
+{% block content %}
+<h1>My Posts</h1>
+
+{% for post in posts %}
+<div class="card post-card">
+    <div class="card-body">
+        <h2 class="card-title">
+            <a href="{% url 'blog:post_detail' pk=post.pk %}">{{ post.title }}</a>
+        </h2>
+        <p class="card-text">{{ post.body|truncatewords:30 }}</p>
+        <p class="post-meta">
+            Created on {{ post.created_at|date:"F d, Y" }}
+        </p>
+    </div>
+</div>
+{% empty %}
+<p>You haven't created any posts yet. <a href="{% url 'blog:post_create' %}">Create your first post!</a></p>
+{% endfor %}
+
+{% if is_paginated %}
+<nav>
+    <ul class="pagination">
+        {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

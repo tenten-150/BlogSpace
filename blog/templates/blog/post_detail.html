@@ -1,0 +1,22 @@
+{% extends "blog/base.html" %}
+
+{% block title %}{{ post.title }} - BlogSpace{% endblock %}
+
+{% block content %}
+<article>
+    <h1>{{ post.title }}</h1>
+    <p class="post-meta">
+        By <a href="{% url 'blog:author_posts' %}">{{ post.author.username }}</a>
+        on {{ post.created_at|date:"F d, Y" }}
+        {% if post.updated_at != post.created_at %}
+            (updated {{ post.updated_at|date:"F d, Y" }})
+        {% endif %}
+    </p>
+    <div class="post-body">
+        {{ post.body|linebreaks }}
+    </div>
+</article>
+
+<hr>
+<a href="{% url 'blog:post_list' %}">Back to all posts</a>
+{% endblock %}
