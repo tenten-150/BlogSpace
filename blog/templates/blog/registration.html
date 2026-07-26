@@ -14,19 +14,21 @@
                 <input type="password" 
                        name="{{ field.html_name }}" 
                        id="{{ field.id_for_label }}" 
-                       class="form-control">
+                       class="form-control"
+                       {% if field.errors %}aria-describedby="{{ field.id_for_label }}-error"{% endif %}>
             {% else %}
                 <input type="{{ field.field.widget.input_type }}" 
                        name="{{ field.html_name }}" 
                        id="{{ field.id_for_label }}" 
                        class="form-control"
-                       {% if field.value %}value="{{ field.value }}"{% endif %}>
+                       {% if field.value %}value="{{ field.value }}"{% endif %}
+                       {% if field.errors %}aria-describedby="{{ field.id_for_label }}-error"{% endif %}>
             {% endif %}
             {% if field.errors %}
-                <div class="text-danger">{{ field.errors }}</div>
+                <div class="text-danger" role="alert" id="{{ field.id_for_label }}-error">{{ field.errors }}</div>
             {% endif %}
             {% if field.help_text %}
-                <small class="form-text text-muted">{{ field.help_text }}</small>
+                <small class="form-text text-muted" id="{{ field.id_for_label }}-help">{{ field.help_text }}</small>
             {% endif %}
         </div>
     {% endfor %}

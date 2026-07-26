@@ -176,3 +176,75 @@ class BlogPostCreationTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Test Post")
         self.assertContains(response, "This is a test post body.")
+
+
+class AccessibilityTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="testuser",
+            password="testpass123",
+            email="test@example.com",
+        )
+        self.post = Post.objects.create(
+            title="Test Post",
+            body="This is a test post body.",
+            author=self.user,
+        )
+
+    def test_base_template_has_semantic_html(self):
+        response = self.client.get(reverse("blog:post_list"))
+        self.assertContains(response, "<nav")
+        self.assertContains(response, "</nav>")
+        self.assertContains(response, "<main")
+        self.assertContains(response, "</main>")
+        self.assertContains(response, "<footer>")
+        self.assertContains(response, "</footer>")
+
+    def test_nav_has_aria_label(self):
+        response = self.client.get(reverse("blog:post_list"))
+        self.assertContains(response, 'aria-label="Main navigation"')
+
+    def test_skip_to_content_link_exists(self):
+        response = self.client.get(reverse("blog:post_list"))
+        self.assertContains(response, 'href="#main-content"')
+        self.assertContains(response, "Skip to main content")
+
+    def test_main_has_id(self):
+        response = self.client.get(reverse("blog:post_list"))
+        self.assertContains(response, 'id="main-content"')
+
+    def test_post_list_uses_article_elements(self):
+        response = self.client.get(reverse("blog:post_list"))
+        self.assertContains(response, "<article")
+        self.assertContains(response, "</article>")
+
+    def test_post_detail_uses_article_element(self):
+        response = self.client.get(reverse("blog:post_detail", kwargs={"pk": self.post.pk}))
+        self.assertContains(response, "<article>")
+        self.assertContains(response, "</article>")
+
+    def test_heading_hierarchy(self):
+        response = self.client.get(reverse("blog:post_list"))
+        content = response.content.decode()
+        h1_count = content.count("<h1")
+        self.assertLessEqual(h1_count, 2)
+
+    def test_form_error_has_role_alert(self):
+        self.client.login(username="testuser", password="testpass123")
+        response = self.client.post(
+            reverse("blog:post_create"),
+            {"title": "", "body": "This is a test post body."},
+        )
+        self.assertContains(response, 'role="alert"')
+
+    def test_form_error_has_aria_describedby(self):
+        response = self.client.post(
+            reverse("blog:register"),
+            {
+                "username": "",
+                "email": "test@example.com",
+                "password1": "testpass123!",
+                "password2": "testpass123!",
+            },
+        )
+        self.assertContains(response, "aria-describedby")
