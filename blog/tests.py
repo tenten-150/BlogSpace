@@ -43,6 +43,60 @@ class UserLoginTest(TestCase):
         self.assertRedirects(response, reverse("blog:post_list"))
 
 
+class UserRegistrationTest(TestCase):
+    def test_registration_page_loads(self):
+        response = self.client.get(reverse("blog:register"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Register")
+
+    def test_successful_registration(self):
+        response = self.client.post(
+            reverse("blog:register"),
+            {
+                "username": "newuser",
+                "email": "new@example.com",
+                "password1": "testpass123!",
+                "password2": "testpass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(User.objects.count(), 1)
+        user = User.objects.first()
+        self.assertEqual(user.username, "newuser")
+        self.assertEqual(user.email, "new@example.com")
+
+    def test_registration_password_mismatch(self):
+        response = self.client.post(
+            reverse("blog:register"),
+            {
+                "username": "newuser",
+                "email": "new@example.com",
+                "password1": "testpass123!",
+                "password2": "differentpass",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "password fields didn")
+
+    def test_registration_duplicate_username(self):
+        User.objects.create_user(
+            username="existinguser",
+            password="testpass123",
+            email="existing@example.com",
+        )
+        response = self.client.post(
+            reverse("blog:register"),
+            {
+                "username": "existinguser",
+                "email": "new@example.com",
+                "password1": "testpass123!",
+                "password2": "testpass123!",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already exists")
+
+
 class BlogPostCreationTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -74,6 +128,33 @@ class BlogPostCreationTest(TestCase):
         self.assertEqual(post.title, "Test Post")
         self.assertEqual(post.body, "This is a test post body.")
         self.assertEqual(post.author, self.user)
+
+    def test_post_validation_empty_title(self):
+        self.client.login(username="testuser", password="testpass123")
+        response = self.client.post(
+            reverse("blog:post_create"),
+            {"title": "", "body": "This is a test post body."},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+
+    def test_post_validation_whitespace_title_stripped(self):
+        self.client.login(username="testuser", password="testpass123")
+        response = self.client.post(
+            reverse("blog:post_create"),
+            {"title": "   ", "body": "This is a test post body."},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+
+    def test_post_validation_title_too_long(self):
+        self.client.login(username="testuser", password="testpass123")
+        response = self.client.post(
+            reverse("blog:post_create"),
+            {"title": "x" * 201, "body": "This is a test post body."},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Ensure this value has at most 200 characters")
 
     def test_post_list_shows_posts(self):
         Post.objects.create(
