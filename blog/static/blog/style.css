@@ -83,3 +83,16 @@ footer {
         min-height: 44px;
     }
 }
+
+/* HTMX: Indicator visibility */
+.htmx-indicator {
+    display: none;
+}
+
+.htmx-request .htmx-indicator {
+    display: inline-block;
+}
+
+.htmx-request.htmx-indicator {
+    display: inline-block;
+}
