@@ -1,3 +1,6 @@
+import os
+from unittest import mock
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -6,8 +9,31 @@ from blog.models import Post
 
 User = get_user_model()
 
+SIMPLE_STATICFILES_STORAGE = (
+    "django.contrib.staticfiles.storage.StaticFilesStorage"
+)
 
-class UserLoginTest(TestCase):
+
+class _NoManifestStorageMixin:
+    """Use StaticFilesStorage in tests to avoid needing a collectstatic manifest."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        from django.test.utils import override_settings as _override
+
+        cls._storage_override = _override(
+            STORAGES={"staticfiles": {"BACKEND": SIMPLE_STATICFILES_STORAGE}}
+        )
+        cls._storage_override.enable()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._storage_override.disable()
+        super().tearDownClass()
+
+
+class UserLoginTest(_NoManifestStorageMixin, TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="testuser",
@@ -43,7 +69,7 @@ class UserLoginTest(TestCase):
         self.assertRedirects(response, reverse("blog:post_list"))
 
 
-class UserRegistrationTest(TestCase):
+class UserRegistrationTest(_NoManifestStorageMixin, TestCase):
     def test_registration_page_loads(self):
         response = self.client.get(reverse("blog:register"))
         self.assertEqual(response.status_code, 200)
@@ -97,7 +123,7 @@ class UserRegistrationTest(TestCase):
         self.assertContains(response, "already exists")
 
 
-class BlogPostCreationTest(TestCase):
+class BlogPostCreationTest(_NoManifestStorageMixin, TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="testuser",
@@ -178,7 +204,7 @@ class BlogPostCreationTest(TestCase):
         self.assertContains(response, "This is a test post body.")
 
 
-class AccessibilityTest(TestCase):
+class AccessibilityTest(_NoManifestStorageMixin, TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="testuser",
@@ -250,7 +276,7 @@ class AccessibilityTest(TestCase):
         self.assertContains(response, "aria-describedby")
 
 
-class PostSearchTest(TestCase):
+class PostSearchTest(_NoManifestStorageMixin, TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="testuser",
@@ -315,3 +341,104 @@ class PostSearchTest(TestCase):
         response = self.client.get(reverse("blog:post_list"), {"q": "django"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Django Tutorial")
+
+
+class ProductionConfigTest(TestCase):
+    def test_secret_key_from_environment(self):
+        with mock.patch.dict(os.environ, {"SECRET_KEY": "test-key-12345"}):
+            from importlib import reload
+            import config.settings as settings_mod
+
+            reload(settings_mod)
+            self.assertEqual(settings_mod.SECRET_KEY, "test-key-12345")
+
+    def test_secret_key_insecure_fallback_when_debug(self):
+        env = {k: v for k, v in os.environ.items() if k != "SECRET_KEY"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            from importlib import reload
+            import config.settings as settings_mod
+
+            reload(settings_mod)
+            self.assertTrue(settings_mod.SECRET_KEY.startswith("django-insecure-"))
+
+    def test_secret_key_missing_raises_in_production(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("SECRET_KEY", "DEBUG")}
+        env["DEBUG"] = "False"
+        with mock.patch.dict(os.environ, env, clear=True):
+            from django.core.exceptions import ImproperlyConfigured
+            from importlib import reload
+            import config.settings as settings_mod
+
+            with self.assertRaises(ImproperlyConfigured):
+                reload(settings_mod)
+
+    def test_debug_env_parsing(self):
+        for value in ("true", "True", "1", "yes"):
+            with mock.patch.dict(os.environ, {"DEBUG": value}):
+                from importlib import reload
+                import config.settings as settings_mod
+
+                reload(settings_mod)
+                self.assertTrue(settings_mod.DEBUG, f"DEBUG should be True for {value!r}")
+
+        for value in ("false", "False", "0", "no", ""):
+            env = {k: v for k, v in os.environ.items() if k not in ("DEBUG", "SECRET_KEY")}
+            env["DEBUG"] = value
+            env["SECRET_KEY"] = "test-key-for-debug-false"
+            with mock.patch.dict(os.environ, env, clear=True):
+                from importlib import reload
+                import config.settings as settings_mod
+
+                reload(settings_mod)
+                self.assertFalse(settings_mod.DEBUG, f"DEBUG should be False for {value!r}")
+
+    def test_allowed_hosts_comma_separated(self):
+        env = {k: v for k, v in os.environ.items() if k != "ALLOWED_HOSTS"}
+        env["ALLOWED_HOSTS"] = "example.com, *.onrender.com"
+        with mock.patch.dict(os.environ, env, clear=True):
+            from importlib import reload
+            import config.settings as settings_mod
+
+            reload(settings_mod)
+            self.assertEqual(settings_mod.ALLOWED_HOSTS, ["example.com", "*.onrender.com"])
+
+    def test_allowed_hosts_strips_whitespace(self):
+        env = {k: v for k, v in os.environ.items() if k != "ALLOWED_HOSTS"}
+        env["ALLOWED_HOSTS"] = " , , example.com , "
+        with mock.patch.dict(os.environ, env, clear=True):
+            from importlib import reload
+            import config.settings as settings_mod
+
+            reload(settings_mod)
+            self.assertEqual(settings_mod.ALLOWED_HOSTS, ["example.com"])
+
+    def test_allowed_hosts_empty_when_unset(self):
+        env = {k: v for k, v in os.environ.items() if k != "ALLOWED_HOSTS"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            from importlib import reload
+            import config.settings as settings_mod
+
+            reload(settings_mod)
+            self.assertEqual(settings_mod.ALLOWED_HOSTS, [])
+
+    def test_whitenoise_middleware_present(self):
+        from django.conf import settings
+
+        self.assertIn(
+            "whitenoise.middleware.WhiteNoiseMiddleware", settings.MIDDLEWARE
+        )
+
+    def test_static_root_configured(self):
+        from django.conf import settings
+
+        self.assertTrue(hasattr(settings, "STATIC_ROOT"))
+        self.assertIsNotNone(settings.STATIC_ROOT)
+
+    def test_whitenoise_storage_configured(self):
+        from django.conf import settings
+
+        self.assertIn("staticfiles", settings.STORAGES)
+        self.assertEqual(
+            settings.STORAGES["staticfiles"]["BACKEND"],
+            "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        )
