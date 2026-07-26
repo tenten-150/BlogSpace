@@ -13,18 +13,18 @@ The system SHALL accept blog post creation via POST request to `/create/`.
 
 #### Scenario: Missing required fields
 - **WHEN** user submits POST to `/create/` with empty title or body
-- **THEN** system returns form with error messages
+- **THEN** system returns form with error messages announced to screen readers
 
 ### Requirement: PostForm validates title length
 The system SHALL reject post titles that are empty or exceed 200 characters.
 
 #### Scenario: Title too short
 - **WHEN** user submits POST with empty title
-- **THEN** system returns form with "This field is required" error
+- **THEN** system returns form with "This field is required" error and aria-describedby pointing to error
 
 #### Scenario: Title too long
 - **WHEN** user submits POST with title exceeding 200 characters
-- **THEN** system returns form with length error
+- **THEN** system returns form with length error and aria-describedby pointing to error
 
 ### Requirement: RegistrationForm uses POST method
 The system SHALL accept user registration via POST request to `/register/`.
@@ -35,21 +35,21 @@ The system SHALL accept user registration via POST request to `/register/`.
 
 #### Scenario: Missing email
 - **WHEN** user submits POST to `/register/` without email
-- **THEN** system returns form with "This field is required" error
+- **THEN** system returns form with "This field is required" error and aria-describedby pointing to error
 
 ### Requirement: RegistrationForm validates password match
 The system SHALL reject registration when passwords do not match.
 
 #### Scenario: Passwords don't match
 - **WHEN** user submits POST with password1 and password2 that differ
-- **THEN** system returns form with password mismatch error
+- **THEN** system returns form with password mismatch error and aria-describedby pointing to error
 
 ### Requirement: RegistrationForm validates unique username
 The system SHALL reject registration when username already exists.
 
 #### Scenario: Duplicate username
 - **WHEN** user submits POST with existing username
-- **THEN** system returns form with "already exists" error
+- **THEN** system returns form with "already exists" error and aria-describedby pointing to error
 
 ### Requirement: Login uses POST method
 The system SHALL accept user login via POST request to `/login/`.
@@ -60,7 +60,7 @@ The system SHALL accept user login via POST request to `/login/`.
 
 #### Scenario: Invalid credentials
 - **WHEN** user submits POST with wrong username or password
-- **THEN** system returns form with "invalid credentials" error
+- **THEN** system returns form with "invalid credentials" error and aria-describedby pointing to error
 
 ### Requirement: Forms redirect after successful submission
 All forms SHALL redirect to appropriate page after successful POST submission.
