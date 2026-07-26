@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: blogspace
+    runtime: python
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --worker-class gthread
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "false"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blogspace-db
+          property: connectionString
+    databases:
+      - name: blogspace-db
+        plan: free
+        databaseName: blogspace
+        ipAllowList: []
