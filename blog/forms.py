@@ -16,12 +16,6 @@ class PostForm(forms.ModelForm):
             "body": forms.Textarea(attrs={"class": "form-control", "rows": 10}),
         }
 
-    def clean_title(self):
-        title = self.cleaned_data.get("title")
-        if not title or len(title.strip()) == 0:
-            raise forms.ValidationError("Title cannot be empty.")
-        return title
-
 
 class RegistrationForm(UserCreationForm):
     email = forms.EmailField(required=True)

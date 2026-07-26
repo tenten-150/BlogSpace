@@ -138,7 +138,7 @@ class BlogPostCreationTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "This field is required.")
 
-    def test_post_validation_whitespace_title(self):
+    def test_post_validation_whitespace_title_stripped(self):
         self.client.login(username="testuser", password="testpass123")
         response = self.client.post(
             reverse("blog:post_create"),
