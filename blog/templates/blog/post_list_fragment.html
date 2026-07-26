@@ -1,0 +1,16 @@
+{% for post in posts %}
+<article class="card post-card">
+    <div class="card-body">
+        <h2 class="card-title">
+            <a href="{% url 'blog:post_detail' pk=post.pk %}">{{ post.title }}</a>
+        </h2>
+        <p class="card-text">{{ post.body|truncatewords:30 }}</p>
+        <p class="post-meta">
+            By <a href="{% url 'blog:author_posts' %}">{{ post.author.username }}</a>
+            on {{ post.created_at|date:"F d, Y" }}
+        </p>
+    </div>
+</article>
+{% empty %}
+<p>No posts found.</p>
+{% endfor %}

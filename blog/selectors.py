@@ -13,3 +13,7 @@ def get_post(*, pk: int):
 
 def get_posts_by_author(*, author):
     return Post.objects.select_related("author").filter(author=author)
+
+
+def search_posts(*, query: str):
+    return Post.objects.select_related("author").filter(title__icontains=query)

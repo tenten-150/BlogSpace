@@ -17,6 +17,14 @@ The system SHALL have a `PostListView` that displays all blog posts ordered by m
 - **WHEN** `PostListView` queries posts
 - **THEN** it calls `selectors.get_posts()` which uses `select_related("author")`
 
+#### Scenario: Post list supports search query
+- **WHEN** a user visits `/?q=searchterm`
+- **THEN** the system displays only posts whose titles contain the search term
+
+#### Scenario: Post list returns HTML fragment for HTMX
+- **WHEN** request includes `HX-Request` header
+- **THEN** the system returns only the post list HTML fragment without full page wrapper
+
 ### Requirement: Post detail view exists
 The system SHALL have a `PostDetailView` that displays a single blog post with all fields.
 

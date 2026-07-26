@@ -248,3 +248,70 @@ class AccessibilityTest(TestCase):
             },
         )
         self.assertContains(response, "aria-describedby")
+
+
+class PostSearchTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="testuser",
+            password="testpass123",
+            email="test@example.com",
+        )
+        self.post1 = Post.objects.create(
+            title="Django Tutorial",
+            body="Learn Django step by step.",
+            author=self.user,
+        )
+        self.post2 = Post.objects.create(
+            title="Python Tips",
+            body="Useful Python programming tips.",
+            author=self.user,
+        )
+        self.post3 = Post.objects.create(
+            title="Web Development",
+            body="Modern web development practices.",
+            author=self.user,
+        )
+
+    def test_search_returns_matching_posts(self):
+        response = self.client.get(reverse("blog:post_list"), {"q": "Django"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Django Tutorial")
+        self.assertNotContains(response, "Python Tips")
+        self.assertNotContains(response, "Web Development")
+
+    def test_search_returns_no_results_message(self):
+        response = self.client.get(reverse("blog:post_list"), {"q": "nonexistent"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No posts yet.")
+
+    def test_empty_query_returns_all_posts(self):
+        response = self.client.get(reverse("blog:post_list"), {"q": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Django Tutorial")
+        self.assertContains(response, "Python Tips")
+        self.assertContains(response, "Web Development")
+
+    def test_htmx_request_returns_partial_template(self):
+        response = self.client.get(
+            reverse("blog:post_list"),
+            {"q": "Django"},
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Django Tutorial")
+        self.assertNotContains(response, "<!DOCTYPE html>")
+
+    def test_normal_request_returns_full_page(self):
+        response = self.client.get(reverse("blog:post_list"), {"q": "Django"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<!DOCTYPE html>")
+
+    def test_search_input_has_aria_label(self):
+        response = self.client.get(reverse("blog:post_list"))
+        self.assertContains(response, 'aria-label="Search posts"')
+
+    def test_search_case_insensitive(self):
+        response = self.client.get(reverse("blog:post_list"), {"q": "django"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Django Tutorial")

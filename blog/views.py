@@ -15,7 +15,15 @@ class PostListView(ListView):
     paginate_by = 10
 
     def get_queryset(self):
+        query = self.request.GET.get("q")
+        if query:
+            return selectors.search_posts(query=query)
         return selectors.get_posts()
+
+    def get_template_names(self):
+        if self.request.headers.get("HX-Request"):
+            return ["blog/post_list_fragment.html"]
+        return [self.template_name]
 
 
 class PostDetailView(DetailView):
