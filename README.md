@@ -115,7 +115,8 @@ BlogSpace is configured for deployment on Render.
    * Name it `blogspace-db`
    * The `DATABASE_URL` will be automatically linked to your web service
 7. Deploy the service
-8. Visit your app at `https://blogspace.onrender.com/`
+8. Visit your deployed application:
+https://blogspace-8f19.onrender.com/
 
 ### Configuration Notes
 
